@@ -22,12 +22,29 @@ jobs:
         run: |
           mkdir -p project
           unzip -q *.zip -d project
-          WRAPPER=$(find project -maxdepth 3 -name gradlew | head -n 1)
+          WRAPPER=$(find project -maxdepth 4 -name gradlew | head -n 1)
           if [ -z "$WRAPPER" ]; then
             echo "gradlew tidak ditemukan"
             exit 1
           fi
           cd "$(dirname "$WRAPPER")"
+
+          # Auto-fix resource style/Axio yang hilang
+          THEMES=$(find . -path "*/res/values/*themes*.xml" -o -path "*/res/values/*styles*.xml" | head -n 1)
+          if [ -z "$THEMES" ]; then
+            mkdir -p app/src/main/res/values
+            THEMES="app/src/main/res/values/themes.xml"
+            echo '<resources></resources>' > "$THEMES"
+          fi
+          echo "Themes file: $THEMES"
+          if ! grep -q 'name="Axio"' "$THEMES"; then
+            if grep -q 'name="Theme.Axio"' "$THEMES"; then
+              sed -i 's|</resources>|<style name="Axio" parent="Theme.Axio" /></resources>|' "$THEMES"
+            else
+              sed -i 's|</resources>|<style name="Axio" parent="Theme.MaterialComponents.DayNight.NoActionBar" /></resources>|' "$THEMES"
+            fi
+          fi
+
           chmod +x gradlew
           ./gradlew assembleDebug
 
