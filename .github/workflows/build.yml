@@ -1,0 +1,38 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Unzip & Build
+        run: |
+          mkdir -p project
+          unzip -q *.zip -d project
+          WRAPPER=$(find project -maxdepth 3 -name gradlew | head -n 1)
+          if [ -z "$WRAPPER" ]; then
+            echo "gradlew tidak ditemukan"
+            exit 1
+          fi
+          cd "$(dirname "$WRAPPER")"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: axio-island-v3-debug-apk
+          path: project/**/build/outputs/apk/debug/*.apk
